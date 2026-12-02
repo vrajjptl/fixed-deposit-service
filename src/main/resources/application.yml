@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+bank:
+  client:
+    base-url: http://localhost:${server.port}/fake-bank
+    connect-timeout: 2s
+    read-timeout: 2s
+
+deposit:
+  min-amount: 10
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      bankApi:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 100
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 1
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+  retry:
+    instances:
+      bankStatusRead:
+        max-attempts: 2
+        wait-duration: 50ms
+        retry-exceptions:
+          - com.banking.fd.connector.BankConnectionException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,circuitbreakers,circuitbreakerevents
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
